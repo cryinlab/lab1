@@ -1,0 +1,26 @@
+# имя, отображаемое в интерфейсе
+name: 'test my project'
+on: [push] # список событий, на которые запускается действие
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Begin
+        uses: actions/checkout@v3
+      - name: Echo hello
+        run: echo "hello world"
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.11"
+      - name: Install requirements
+        run: pip install -r requirements.txt
+      - name: Start tests
+        run: |
+          cd flaskapp
+          python -m pytest my_tests.py
+      - name: Start server and client
+        run: |
+          chmod +x ./flaskapp/st.sh
+          cd flaskapp
+          ./st.sh
