@@ -64,6 +64,12 @@ def shift_array(img, n):
 # читаем картинку, сдвигаем и сохраняем результат
 def shift_image(filename, newfilename, n):
     img = Image.open(filename).convert('RGB')
+    # большие картинки уменьшаем, иначе бесплатный сервер не успевает
+    # обработать их и выдает ошибку 502
+    if max(img.size) > 800:
+        img.thumbnail((800, 800))
+        # сохраняем уменьшенную картинку вместо исходной
+        img.save(filename)
     arr = np.array(img)
     newarr = shift_array(arr, n)
     Image.fromarray(newarr).save(newfilename)
@@ -77,11 +83,4 @@ def draw_hist(filename, histname):
     colors = ['red', 'green', 'blue']
     for i in range(3):
         plt.hist(arr[:, :, i].ravel(), bins=256, range=(0, 256),
-                 color=colors[i], alpha=0.5, label=colors[i])
-    plt.title('Распределение цветов исходного изображения')
-    plt.xlabel('Значение цвета')
-    plt.ylabel('Количество пикселей')
-    plt.legend()
-    plt.tight_layout()
-    plt.savefig(histname)
-    plt.close()
+                 color=colors[i],
