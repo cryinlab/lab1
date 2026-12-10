@@ -1,0 +1,40 @@
+{% extends "bootstrap/base.html" %}
+{% import "bootstrap/wtf.html" as wtf %}
+<!-- задаем заголовок страницы -->
+{% block title %}Сдвиг рамок изображения{% endblock %}
+<!-- блок body -->
+{% block content %}
+<div class="container">
+<h1>Лабораторная работа 1. Вариант 20</h1>
+<p>Загрузите картинку и введите сдвиг в пикселях. Каждая рамка картинки
+(от внешней до внутренней) сдвигается по кругу на заданное число пикселей.</p>
+{{ wtf.quick_form(form, method='post', enctype="multipart/form-data", action="shift") }}
+
+<div class="row">
+ <div class="col-md-6">
+  <h2>Исходное изображение:</h2>
+  <!-- отображаем загруженное изображение, если оно есть (после submit) -->
+  {% if image_name %}
+   <p><img src={{image_name}} class="img-rounded" alt="Исходное" style="max-width:100%" />
+  {% else %}
+   <p> Изображения пока нет </p>
+  {% endif %}
+ </div>
+ <div class="col-md-6">
+  <h2>Новое изображение:</h2>
+  {% if new_image_name %}
+   <p><img src={{new_image_name}} class="img-rounded" alt="Новое" style="max-width:100%" />
+  {% else %}
+   <p> Изображения пока нет </p>
+  {% endif %}
+ </div>
+</div>
+
+<h2>График распределения цветов исходного изображения:</h2>
+{% if hist_name %}
+ <p><img src={{hist_name}} alt="График" />
+{% else %}
+ <p> Графика пока нет </p>
+{% endif %}
+</div>
+{% endblock %}
