@@ -83,4 +83,11 @@ def draw_hist(filename, histname):
     colors = ['red', 'green', 'blue']
     for i in range(3):
         plt.hist(arr[:, :, i].ravel(), bins=256, range=(0, 256),
-                 color=colors[i],
+                 color=colors[i], alpha=0.5, label=colors[i])
+    plt.title('Распределение цветов исходного изображения')
+    plt.xlabel('Значение цвета')
+    plt.ylabel('Количество пикселей')
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(histname)
+    plt.close()
