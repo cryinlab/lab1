@@ -24,8 +24,8 @@ SECRET_KEY = 'secret'
 app.config['SECRET_KEY'] = SECRET_KEY
 # используем капчу и полученные секретные ключи с сайта Google
 app.config['RECAPTCHA_USE_SSL'] = False
-app.config['RECAPTCHA_PUBLIC_KEY'] = 'сюда поместить ключ из google'
-app.config['RECAPTCHA_PRIVATE_KEY'] = 'сюда поместить секретный ключ из google'
+app.config['RECAPTCHA_PUBLIC_KEY'] = '6LeuMkQuAAAAANdNAAZ6GO_BIbPFvZb65dVB55F4'
+app.config['RECAPTCHA_PRIVATE_KEY'] = '6LeuMkQuAAAAAEc3tC4V-_6zfmZGkzDsb5sBf8Qn'
 app.config['RECAPTCHA_OPTIONS'] = {'theme': 'white'}
 
 # обязательно добавить для работы со стандартными шаблонами
