@@ -31,3 +31,30 @@ def test3():
     # внутренняя часть 2x2 тоже сдвинулась
     assert new[1, 1] == img[2, 1]
     assert new[1, 2] == img[1, 1]
+
+
+# дополнительное задание: метка времени меняет только угол картинки
+def test_timestamp():
+    from PIL import Image
+    img = np.zeros((200, 300, 3), dtype=np.uint8) + 128
+    Image.fromarray(img).save('test_ts.png')
+    text = sh.add_timestamp('test_ts.png', 'bottom_right')
+    new = np.array(Image.open('test_ts.png'))
+    # размер не поменялся, текст метки - дата и время
+    assert new.shape == img.shape
+    assert len(text) == len('10.12.2026 12:00:00')
+    # левый верхний угол не тронут, а правый нижний изменился
+    assert (new[:20, :20] == 128).all()
+    assert not (new[-20:, -100:] == 128).all()
+
+
+# верификация: хэш в заголовке совпадает с хэшем нормализованной страницы
+def test_verify():
+    import hashlib
+    from some_app import app, normalize_html, VERIFY_TOKEN
+    r = app.test_client().get('/verify')
+    assert r.status_code == 200
+    body = r.get_data(as_text=True)
+    assert VERIFY_TOKEN in body
+    h = hashlib.sha256(normalize_html(body).encode('utf-8')).hexdigest()
+    assert r.headers['X-Verify-Hash'] == h

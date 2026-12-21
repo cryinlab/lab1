@@ -1,5 +1,7 @@
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 import numpy as np
+import os
+from datetime import datetime, timezone, timedelta
 # чтобы matplotlib работал без окна (на сервере)
 import matplotlib
 matplotlib.use('Agg')
@@ -73,6 +75,40 @@ def shift_image(filename, newfilename, n):
     arr = np.array(img)
     newarr = shift_array(arr, n)
     Image.fromarray(newarr).save(newfilename)
+
+
+# дополнительное задание: метка времени (дата и время создания) на картинке
+# position - где поставить метку: bottom_right, bottom_left, top_right, top_left
+def add_timestamp(filename, position):
+    img = Image.open(filename).convert('RGB')
+    draw = ImageDraw.Draw(img)
+    # время по Томску (UTC+7), сервер работает по UTC
+    now = datetime.now(timezone(timedelta(hours=7)))
+    text = now.strftime('%d.%m.%Y %H:%M:%S')
+    # шрифт DejaVuSans берем из matplotlib, он там всегда есть
+    font_path = os.path.join(matplotlib.get_data_path(), 'fonts', 'ttf', 'DejaVuSans.ttf')
+    # размер шрифта зависит от размера картинки
+    size = max(12, img.size[0] // 25)
+    font = ImageFont.truetype(font_path, size)
+    # размер текста, чтобы правильно поставить его в угол
+    left, top, right, bottom = draw.textbbox((0, 0), text, font=font)
+    tw = right - left
+    th = bottom - top
+    pad = size // 2
+    w, h = img.size
+    if position == 'top_left':
+        x, y = pad, pad
+    elif position == 'top_right':
+        x, y = w - tw - pad, pad
+    elif position == 'bottom_left':
+        x, y = pad, h - th - pad
+    else:
+        x, y = w - tw - pad, h - th - pad
+    # черная подложка под текстом, чтобы его было видно на любой картинке
+    draw.rectangle([x - 4, y - 4 + top, x + tw + 4, y + th + 4 + top], fill=(0, 0, 0))
+    draw.text((x, y), text, font=font, fill=(255, 255, 255))
+    img.save(filename)
+    return text
 
 
 # график распределения цветов для исходного изображения

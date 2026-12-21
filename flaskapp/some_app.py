@@ -14,7 +14,7 @@ def hello():
 
 # модули работы с формами и полями в формах
 from flask_wtf import FlaskForm, RecaptchaField
-from wtforms import IntegerField, SubmitField
+from wtforms import IntegerField, SubmitField, BooleanField, SelectField
 # модули валидации полей формы
 from wtforms.validators import InputRequired, NumberRange
 from flask_wtf.file import FileField, FileAllowed, FileRequired
@@ -43,6 +43,14 @@ class ShiftForm(FlaskForm):
     shift = IntegerField('Сдвиг (в пикселях)', validators=[
         InputRequired(),
         NumberRange(min=0, message='Сдвиг должен быть не меньше 0')])
+    # дополнительное задание: метка времени на новой картинке
+    timestamp = BooleanField('Добавить метку времени на новое изображение')
+    # где поставить метку времени
+    position = SelectField('Положение метки времени', choices=[
+        ('bottom_right', 'Справа внизу'),
+        ('bottom_left', 'Слева внизу'),
+        ('top_right', 'Справа вверху'),
+        ('top_left', 'Слева вверху')])
     # поле формы с капчей
     recaptcha = RecaptchaField()
     # кнопка submit
@@ -73,12 +81,58 @@ def shift():
         # делаем сдвиг рамок и сохраняем новую картинку
         newfilename = os.path.join('./static', 'shift_' + name)
         sh.shift_image(filename, newfilename, form.shift.data)
+        # если стоит галочка - добавляем метку времени на новую картинку
+        if form.timestamp.data:
+            sh.add_timestamp(newfilename, form.position.data)
         # рисуем график распределения цветов исходной картинки
         histname = os.path.join('./static', 'hist_' + name + '.png')
         sh.draw_hist(filename, histname)
     # передаем форму и имена файлов в шаблон
     return render_template('shift.html', form=form, image_name=filename,
                            new_image_name=newfilename, hist_name=histname)
+
+
+# верификация (задание преподавателя)
+import hashlib
+import re
+from datetime import date
+from flask import make_response
+
+VERIFY_TOKEN = 'TUSUR-RUDNITSKAYA-20261215-100E8E8D'
+
+
+def normalize_html(html: str) -> str:
+    """Приводит HTML к каноническому виду для хэширования.
+    Правила нормализации:
+    1. Убираем пробелы в начале и конце каждой строки (strip)
+    2. Убираем пустые строки
+    3. Заменяем все последовательности пробелов на один пробел
+    4. Объединяем строки одинарным \\n
+    """
+    lines = [line.strip() for line in html.split('\n')]
+    lines = [line for line in lines if line]
+    lines = [re.sub(r'\s+', ' ', line) for line in lines]
+    return '\n'.join(lines)
+
+
+@app.route('/verify')
+def verify():
+    today = date.today().isoformat()
+    html = f'''
+<html>
+<head><title>Verification</title></head>
+<body>
+<h1>Verification</h1>
+<p>Token: {VERIFY_TOKEN}</p>
+<p>Date: {today}</p>
+</body>
+</html>
+'''
+    normalized = normalize_html(html)
+    body_hash = hashlib.sha256(normalized.encode('utf-8')).hexdigest()
+    response = make_response(html)
+    response.headers['X-Verify-Hash'] = body_hash
+    return response
 
 
 if __name__ == "__main__":
