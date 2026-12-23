@@ -63,15 +63,19 @@ def shift_array(img, n):
     return img
 
 
-# читаем картинку, сдвигаем и сохраняем результат
-def shift_image(filename, newfilename, n):
+# открываем картинку, большие картинки уменьшаем только в памяти,
+# иначе бесплатный сервер не успевает их обработать и выдает ошибку 502,
+# исходный файл пользователя при этом не перезаписывается
+def open_small(filename):
     img = Image.open(filename).convert('RGB')
-    # большие картинки уменьшаем, иначе бесплатный сервер не успевает
-    # обработать их и выдает ошибку 502
     if max(img.size) > 800:
         img.thumbnail((800, 800))
-        # сохраняем уменьшенную картинку вместо исходной
-        img.save(filename)
+    return img
+
+
+# читаем картинку, сдвигаем и сохраняем результат
+def shift_image(filename, newfilename, n):
+    img = open_small(filename)
     arr = np.array(img)
     newarr = shift_array(arr, n)
     Image.fromarray(newarr).save(newfilename)
@@ -113,7 +117,7 @@ def add_timestamp(filename, position):
 
 # график распределения цветов для исходного изображения
 def draw_hist(filename, histname):
-    img = Image.open(filename).convert('RGB')
+    img = open_small(filename)
     arr = np.array(img)
     plt.figure(figsize=(6, 4))
     colors = ['red', 'green', 'blue']

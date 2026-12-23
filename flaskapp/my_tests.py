@@ -58,3 +58,24 @@ def test_verify():
     assert VERIFY_TOKEN in body
     h = hashlib.sha256(normalize_html(body).encode('utf-8')).hexdigest()
     assert r.headers['X-Verify-Hash'] == h
+
+
+# большая картинка: исходный файл не перезаписывается уменьшенной копией
+def test_original_kept():
+    from PIL import Image
+    Image.new('RGB', (1000, 900), (10, 20, 30)).save('test_big.png')
+    sh.shift_image('test_big.png', 'test_big_new.png', 5)
+    assert Image.open('test_big.png').size == (1000, 900)
+    assert max(Image.open('test_big_new.png').size) == 800
+
+
+# испорченный файл с расширением png: вместо ошибки 500 понятное сообщение
+def test_bad_file():
+    import io
+    from some_app import app
+    app.config['WTF_CSRF_ENABLED'] = False
+    app.config['TESTING'] = True
+    data = {'upload': (io.BytesIO(b'not an image'), 'bad.png'), 'shift': '5', 'position': 'bottom_right'}
+    r = app.test_client().post('/shift', data=data, content_type='multipart/form-data')
+    assert r.status_code == 200
+    assert 'Не удалось обработать файл' in r.get_data(as_text=True)

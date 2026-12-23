@@ -1,4 +1,3 @@
-print("Hello world")
 from flask import Flask
 from flask import render_template
 import os
@@ -72,24 +71,34 @@ def shift():
     filename = None
     newfilename = None
     histname = None
+    error = None
     # проверяем нажатие сабмит и валидацию введенных данных
     if form.validate_on_submit():
         name = secure_filename(form.upload.data.filename)
         # сохраняем загруженный файл в папку static
         filename = os.path.join('./static', name)
         form.upload.data.save(filename)
-        # делаем сдвиг рамок и сохраняем новую картинку
         newfilename = os.path.join('./static', 'shift_' + name)
-        sh.shift_image(filename, newfilename, form.shift.data)
-        # если стоит галочка - добавляем метку времени на новую картинку
-        if form.timestamp.data:
-            sh.add_timestamp(newfilename, form.position.data)
-        # рисуем график распределения цветов исходной картинки
         histname = os.path.join('./static', 'hist_' + name + '.png')
-        sh.draw_hist(filename, histname)
+        try:
+            # делаем сдвиг рамок и сохраняем новую картинку
+            sh.shift_image(filename, newfilename, form.shift.data)
+            # если стоит галочка - добавляем метку времени на новую картинку
+            if form.timestamp.data:
+                sh.add_timestamp(newfilename, form.position.data)
+            # рисуем график распределения цветов исходной картинки
+            sh.draw_hist(filename, histname)
+        except Exception:
+            # файл с расширением картинки, но испорченный -
+            # вместо ошибки 500 показываем понятное сообщение
+            error = 'Не удалось обработать файл. Возможно, он поврежден или это не картинка.'
+            filename = None
+            newfilename = None
+            histname = None
     # передаем форму и имена файлов в шаблон
     return render_template('shift.html', form=form, image_name=filename,
-                           new_image_name=newfilename, hist_name=histname)
+                           new_image_name=newfilename, hist_name=histname,
+                           error=error)
 
 
 # верификация (задание преподавателя)
@@ -98,7 +107,7 @@ import re
 from datetime import date
 from flask import make_response
 
-VERIFY_TOKEN = 'TUSUR-RUDNITSKAYA-20261215-100E8E8D'
+VERIFY_TOKEN = 'TUSUR-RUDNITSKAYA-20261221-7EEE8E4B'
 
 
 def normalize_html(html: str) -> str:
